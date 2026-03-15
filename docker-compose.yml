@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # Container 1: Your Python Web App
+  app:
+    build: .
+    # --- IMPORTANT ---
+    # Replace this with the full name of the image you push
+    # to your container registry (e.g., myregistry.azurecr.io/my-app:latest)
+    image: jayanktiwari/text-sql-ollama-azuresql:latest
+    
+    ports:
+      - "8000" # ACA will expose this port
+    environment:
+      # These variables are passed to your app
+      # Your API key will be set in Azure Secrets
+      - OLLAMA_API_KEY=${OLLAMA_API_KEY} 
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY}
+      
+      # --- NEW: App DB settings ---
+      # Tells the app to connect to the 'db' service on localhost
+      - DB_DIALECT=mysql
+      - DB_HOST=localhost
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=${MYSQL_ROOT_PASSWORD} # Uses the password from the 'db' service
+      - DB_USE_SSL=False # SSL is not used for local container-to-container communication
+      
+    depends_on:
+      - db # Tells this container to wait for the 'db' container to start
+    
+  # Container 2: The MySQL Database
+  db:
+    image: mysql:8.0
+    environment:
+      # Sets the root password for the database
+      # You MUST set this in Azure Secrets
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    volumes:
+      # Mounts your SQL files and the init script into the
+      # MySQL container's special initialization directory.
+      - ./init-db.sh:/docker-entrypoint-initdb.d/0_init-db.sh
+      - ./mysql_schema.sql:/docker-entrypoint-initdb.d/1_mysql_schema.sql
+      - ./mysql_data.sql:/docker-entrypoint-initdb.d/2_mysql_data.sql
+      - ./ds2_schema.sql:/docker-entrypoint-initdb.d/3_ds2_schema.sql
+      - ./ds2_data.sql:/docker-entrypoint-initdb.d/4_ds2_data.sql

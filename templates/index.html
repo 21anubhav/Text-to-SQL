@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataBase Analyst</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favimg.png') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        xintegrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f8fc;
+            /* Slightly softer background */
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+
+        /* gray-300 */
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+
+        /* gray-400 */
+
+        /* Code block styling */
+        pre {
+            background-color: #f9fafb;
+            /* gray-50 */
+            border: 1px solid #e5e7eb;
+            /* gray-200 */
+            border-radius: 0.375rem;
+            /* rounded-md */
+            padding: 0.75rem 1rem;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #4b5563;
+            /* gray-600 */
+            max-height: 200px;
+            overflow-y: auto;
+            position: relative;
+            /* Needed for copy button positioning */
+        }
+
+        .copy-sql-button {
+            /* position: absolute; */
+            top: 0.5rem;
+            right: 0.5rem;
+            background-color: #e5e7eb;
+            /* gray-200 */
+            color: #6b7280;
+            /* gray-500 */
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: all 0.2s ease;
+        }
+
+        pre:hover .copy-sql-button {
+            opacity: 1;
+        }
+
+        .copy-sql-button:hover {
+            background-color: #d1d5db;
+            color: #4b5563;
+        }
+
+        /* gray-300 / gray-600 */
+        .copy-sql-button:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px #c7d2fe;
+        }
+
+        /* indigo-200 ring */
+        .copy-sql-button.copied {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        /* green-100 / green-700 */
+
+
+        /* Subtle fade-in animation */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 3px solid #e5e7eb;
+            /* gray-200 */
+            border-top: 3px solid #6366f1;
+            /* indigo-500 */
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Sidebar active/hover */
+        .history-item.active {
+            background-color: #e0e7ff;
+            color: #4338ca;
+            font-weight: 500;
+        }
+
+        /* indigo-100 / indigo-700 */
+        .history-item:not(.active):hover {
+            background-color: #f3f4f6;
+        }
+
+        /* gray-100 */
+
+        /* Agent's Work Details Marker */
+        details>summary {
+            list-style: none;
+            cursor: pointer;
+        }
+
+        details>summary::-webkit-details-marker {
+            display: none;
+        }
+
+        details>summary .chevron {
+            transition: transform 0.2s ease-in-out;
+        }
+
+        details[open]>summary .chevron {
+            transform: rotate(180deg);
+        }
+
+        /* Sidebar transition */
+        #sidebar {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Overlay transition */
+        #overlay {
+            transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Tab styling */
+        .tab-button {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .tab-button.active {
+            border-color: #6366f1;
+            color: #4f46e5;
+            background-color: #eef2ff;
+        }
+
+        /* indigo-500 border/text, indigo-50 bg */
+        .tab-panel {
+            display: none;
+        }
+
+        /* Tab panel animation */
+        .tab-panel.active {
+            display: block;
+            animation: fadeInPanel 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeInPanel {
+            from {
+                opacity: 0;
+                transform: translateY(3px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="flex h-screen overflow-hidden text-slate-800">
+
+    <aside id="sidebar"
+        class="fixed inset-y-0 left-0 w-64 lg:w-72 bg-white border-r border-slate-200 flex flex-col flex-shrink-0 h-full shadow-lg z-30 transform -translate-x-full md:relative md:translate-x-0 md:shadow-sm">
+
+        <div class="p-4 border-b border-slate-200 flex flex-col justify-center flex-shrink-0 h-28">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex p-1.5 bg-indigo-100 rounded-lg">
+                        <svg class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M7.5 14.25v2.25m3-4.5v4.5m3-6.75v6.75m3-9v9M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z" />
+                        </svg>
+                    </span>
+                    <h1 class="text-base font-semibold text-slate-800">AI Analyst</h1>
+                </div>
+                <button id="close-sidebar-btn"
+                    class="md:hidden text-slate-400 hover:text-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-300 rounded">
+                    <i class="fas fa-times text-lg p-1"></i>
+                </button>
+            </div>
+
+            <div class="mt-3">
+                <label for="database-select" class="block text-xs font-medium text-slate-500 mb-1">Database</label>
+                <select id="database-select"
+                    class="w-full px-2 py-1.5 text-sm text-slate-800 border border-slate-300 rounded-md focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 bg-white shadow-sm transition duration-150">
+                    <option value="">Loading databases...</option>
+                </select>
+            </div>
+        </div>
+        <nav id="history-list" class="flex-grow overflow-y-auto p-2 space-y-0.5">
+            <p class="text-xs text-slate-500 px-3 pt-2 pb-1 font-semibold uppercase tracking-wider">History</p>
+            <p id="no-history" class="text-sm text-slate-400 p-3 italic flex items-center gap-2"><i
+                    class="fa-regular fa-clock text-slate-300"></i> No queries yet.</p>
+        </nav>
+        <div class="p-3 border-t border-slate-200 flex-shrink-0 space-y-2">
+            <a href="/manage_dbs"
+               class="w-full text-center text-xs text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded p-1.5 transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-indigo-300 flex items-center justify-center gap-1.5">
+                <i class="fas fa-database text-xs"></i> Manage Databases
+            </a>
+            <a href="/logout"
+                class="w-full text-center text-xs text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded p-1.5 transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-indigo-300 flex items-center justify-center gap-1.5">
+                <i class="fas fa-sign-out-alt text-xs"></i> Log Out
+            </a>
+            <button id="clear-history-btn"
+                class="w-full text-center text-xs text-slate-500 hover:text-red-600 hover:bg-red-50 rounded p-1.5 transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-red-300 flex items-center justify-center gap-1.5">
+                <i class="fas fa-trash-alt text-xs"></i> Clear History
+            </button>
+            <p class="text-xs text-slate-400 text-center">AI Enhanced Analysis</p>
+        </div>
+    </aside>
+
+    <div id="overlay" class="fixed inset-0 bg-black/30 z-20 hidden md:hidden opacity-0"></div>
+
+    <div class="flex-grow flex flex-col h-screen overflow-hidden">
+        <header
+            class="md:hidden p-3 border-b border-slate-200 bg-white sticky top-0 z-10 flex justify-between items-center h-16 flex-shrink-0">
+            <span class="font-semibold text-slate-700">AI Analyst</span>
+            <button id="open-sidebar-btn"
+                class="text-slate-500 hover:text-indigo-600 transition-colors p-1 rounded focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                <i class="fas fa-bars text-lg"></i>
+            </button>
+        </header>
+
+        <main id="result-display" class="flex-grow overflow-y-auto p-4 sm:p-6 lg:p-8">
+            <div id="welcome-message" class="text-center text-slate-500 mt-16 fade-in">
+                <span class="inline-flex p-4 bg-white rounded-full shadow-md border border-slate-200 mb-5">
+                    <i class="fas fa-database text-3xl text-indigo-500"></i>
+                </span>
+                <h2 class="text-xl font-medium text-slate-700 mb-2">Welcome</h2>
+                <p class="text-base mb-6">Please select a database from the sidebar to begin.</p>
+                <div class="space-y-2 max-w-md mx-auto">
+                    <p class="text-sm font-medium text-slate-600">Try an example:</p>
+                    <button
+                        class="example-question bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 text-sm px-3 py-1.5 rounded-full transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-indigo-300">How
+                        many orders were placed last month?</button>
+                    <button
+                        class="example-question bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 text-sm px-3 py-1.5 rounded-full transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-indigo-300">List
+                        top 5 customers by sales</button>
+                    <button
+                        class="example-question bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 text-sm px-3 py-1.5 rounded-full transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-indigo-300">What
+                        are the different product lines?</button>
+                </div>
+            </div>
+
+        </main>
+
+        <footer
+            class="p-4 sm:p-6 border-t border-slate-200 bg-white/95 backdrop-blur-sm shadow-[0_-2px_10px_-1px_rgba(0,0,0,0.05)] z-10 flex-shrink-0">
+            <form id="question-form" class="flex items-center gap-3 max-w-4xl mx-auto">
+                <input type="text" id="question-input" placeholder="Select a database, then ask a question..."
+                    class="flex-grow px-4 py-2.5 rounded-lg text-sm text-slate-800 border border-slate-300 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200 placeholder-slate-400 bg-white shadow-sm transition duration-150"
+                    disabled>
+                <button type="submit" id="submit-button" aria-label="Ask AI"
+                    class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg p-2.5 transition duration-150 font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                    disabled>
+                    <i class="fas fa-paper-plane text-sm px-1"></i>
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <script>
+        const form = document.getElementById('question-form');
+        const input = document.getElementById('question-input');
+        const submitButton = document.getElementById('submit-button');
+        const resultDisplay = document.getElementById('result-display');
+        const historyList = document.getElementById('history-list');
+        const welcomeMessage = document.getElementById('welcome-message');
+        const noHistoryMessage = document.getElementById('no-history');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('overlay');
+        const openSidebarBtn = document.getElementById('open-sidebar-btn');
+        const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+
+        // --- NEW: Database Select ---
+        const dbSelect = document.getElementById('database-select');
+
+        let historyCounter = 0;
+
+        // --- Global objects to store data ---
+        const fullDataStore = {};
+        const answerStore = {}; // Store the original AI answer
+
+        // --- NEW: Load databases and history on page load ---
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 1. Load Databases
+            try {
+                const response = await fetch('/get_databases');
+                const data = await response.json();
+
+                if (data.databases && data.databases.length > 0) {
+                    dbSelect.innerHTML = '<option value="">-- Select a database --</option>'; // Clear "Loading..."
+                    
+                    // --- THIS IS THE FIX (From your previous file) ---
+                    data.databases.forEach(db => { // 'dbName' is now 'db' (an object)
+                        const option = document.createElement('option');
+                        option.value = db.name; // <-- Use db.name for the value
+                        
+                        // Create a user-friendly display name
+                        let dbDisplayName = db.name.charAt(0).toUpperCase() + db.name.slice(1).replace(/_/g, ' ');
+                        
+                        // Add a tag for dynamic DBs
+                        if (db.type === 'dynamic') {
+                            dbDisplayName += " (Dynamic)";
+                        }
+                        
+                        option.textContent = dbDisplayName;
+                        dbSelect.appendChild(option);
+                    });
+                    // --- END OF FIX ---
+                    
+                } else {
+                    dbSelect.innerHTML = '<option value="">No databases found</option>';
+                }
+            } catch (err) {
+                console.error("Failed to load databases:", err);
+                dbSelect.innerHTML = '<option value="">Error loading DBs</option>';
+            }
+
+            // 2. Load Chat History
+            await loadHistory();
+        });
+
+        // --- NEW: Function to load and render history ---
+        async function loadHistory() {
+            try {
+                const response = await fetch('/get_history');
+                const { history } = await response.json();
+
+                if (history && history.length > 0) {
+                    if (welcomeMessage) welcomeMessage.style.display = 'none';
+                    if (noHistoryMessage) noHistoryMessage.style.display = 'none';
+
+                    // Process history in pairs (user, assistant)
+                    for (let i = 0; i < history.length; i += 2) {
+                        const userMsg = history[i];
+                        const assistantMsg = history[i + 1];
+
+                        if (!userMsg || userMsg.role !== 'user' || !assistantMsg || assistantMsg.role !== 'assistant') {
+                            console.warn("Skipping malformed history pair at index:", i);
+                            continue;
+                        }
+
+                        historyCounter++;
+                        // --- BUG FIX #2: Add 'id-' prefix ---
+                        const resultId = `id-${assistantMsg.request_id || `history-${historyCounter}`}`;
+                        
+                        const dbKey = assistantMsg.database_key || dbSelect.value; // Fallback to current DB
+                        
+                        // Wait a tick for the dbSelect to be populated by the other async function
+                        await new Promise(resolve => setTimeout(resolve, 0)); 
+                        
+                        const dbDisplayName = getDbDisplayName(dbKey);
+
+                        // Add item to sidebar history
+                        addHistoryItem(userMsg.content, resultId, dbDisplayName);
+
+                        // Render the user message and loading state
+                        showLoadingState(userMsg.content, resultId, dbDisplayName);
+
+                        // Replace loading state with the actual result or error
+                        if (assistantMsg.error) {
+                            displayError(resultId, assistantMsg.error, dbDisplayName);
+                        } else {
+                            displayResults(resultId, assistantMsg);
+                        }
+                    }
+                    // After loading all, scroll to the bottom
+                    scrollToBottom(resultDisplay);
+                }
+            } catch (err) {
+                console.error("Failed to load history:", err);
+                if (noHistoryMessage) noHistoryMessage.style.display = 'flex';
+            }
+        }
+
+        // --- NEW: Helper to get DB display name from its key ---
+        function getDbDisplayName(dbKey) {
+            if (!dbKey) return "Unknown DB";
+            const option = Array.from(dbSelect.options).find(opt => opt.value === dbKey);
+            // Fallback just in case option isn't found
+            // Use .text if option is found, otherwise create name from dbKey
+            return option ? option.text : (dbKey.charAt(0).toUpperCase() + dbKey.slice(1));
+        }
+
+
+        // --- NEW: Enable/disable input based on DB selection ---
+        dbSelect.addEventListener('change', () => {
+            if (dbSelect.value) {
+                input.disabled = false;
+                submitButton.disabled = false;
+                input.placeholder = `Ask about ${dbSelect.options[dbSelect.selectedIndex].text}...`;
+
+                // If user selects a DB and history is empty, hide welcome
+                if (historyCounter === 0 && welcomeMessage) {
+                    welcomeMessage.style.display = 'none';
+                }
+            } else {
+                input.disabled = true;
+                submitButton.disabled = true;
+                input.placeholder = 'Select a database to start...';
+            }
+        });
+
+
+        // --- Sidebar Toggle ---
+        function openSidebar() { sidebar.classList.remove('-translate-x-full'); overlay.classList.remove('hidden', 'opacity-0'); }
+        function closeSidebar() { sidebar.classList.add('-translate-x-full'); overlay.classList.add('hidden', 'opacity-0'); }
+        if (openSidebarBtn) openSidebarBtn.addEventListener('click', openSidebar);
+        if (closeSidebarBtn) closeSidebarBtn.addEventListener('click', closeSidebar);
+        if (overlay) overlay.addEventListener('click', closeSidebar);
+
+        // --- UPDATED: Clear History (now calls server) ---
+        if (clearHistoryBtn) {
+            clearHistoryBtn.addEventListener('click', async () => {
+                if (confirm("Are you sure you want to clear the history? This cannot be undone.")) {
+
+                    // --- NEW: Call server to clear session ---
+                    try {
+                        await fetch('/clear_history', { method: 'POST' });
+                    } catch (e) {
+                        console.error("Failed to clear server history, clearing UI anyway.", e);
+                    }
+                    // --- END NEW ---
+
+                    const itemsToRemove = historyList.querySelectorAll('.history-item');
+                    itemsToRemove.forEach(item => item.remove());
+                    if (noHistoryMessage) noHistoryMessage.style.display = 'flex';
+
+                    // Clear the main chat window
+                    resultDisplay.innerHTML = '';
+
+                    if (welcomeMessage) {
+                        resultDisplay.appendChild(welcomeMessage);
+                        welcomeMessage.style.display = 'block';
+                    }
+                    historyCounter = 0;
+                    // Clear stores
+                    Object.keys(fullDataStore).forEach(key => delete fullDataStore[key]);
+                    Object.keys(answerStore).forEach(key => delete answerStore[key]);
+                    if (window.innerWidth < 768) closeSidebar();
+                }
+            });
+        }
+
+        // --- Example Questions ---
+        document.querySelectorAll('.example-question').forEach(button => {
+            button.addEventListener('click', () => {
+                if (dbSelect.value === "") {
+                    alert("Please select a database first.");
+                    return;
+                }
+                input.value = button.textContent;
+                form.requestSubmit();
+            });
+        });
+
+        // --- REMOVED submitFollowUp function ---
+
+        // --- Form Submission (Appends to chat, not clears) ---
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const question = input.value.trim();
+            const selectedDatabase = dbSelect.value;
+
+            if (!question) return;
+            if (!selectedDatabase) {
+                alert("Please select a database from the dropdown in the sidebar.");
+                return;
+            }
+
+            input.value = '';
+            submitButton.disabled = true;
+            if (welcomeMessage) welcomeMessage.style.display = 'none';
+
+            historyCounter++;
+            // --- BUG FIX #2: Add 'id-' prefix ---
+            const resultId = `id-result-${historyCounter}`;
+
+            // --- Get DB display name to show in the "You Asked" card ---
+            const dbDisplayName = dbSelect.options[dbSelect.selectedIndex].text;
+
+            addHistoryItem(question, resultId, dbDisplayName);
+            setActiveHistoryItem(resultId + '-history');
+
+            showLoadingState(question, resultId, dbDisplayName); // <-- Pass display name
+            scrollToBottom(resultDisplay);
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: question,
+                        database: selectedDatabase
+                    })
+                });
+                const result = await response.json();
+                
+                // Add the UUID from the server to the result object for history
+                // (This is already being done in your app.py, but good to ensure)
+                result.request_id = result.request_id || resultId; 
+
+                // --- Store database_key in result for history rendering ---
+                if (!result.database_key) result.database_key = selectedDatabase;
+
+                if (!response.ok || result.error) {
+                    let errorMsg = result.error || `Server responded with status: ${response.status}`;
+                    if (response.status === 503) {
+                        errorMsg = "The AI models are still warming up. This is a one-time process. Please try again in a few minutes.";
+                    }
+                    throw new Error(errorMsg);
+                }
+                displayResults(resultId, result);
+
+            } catch (err) {
+                console.error('Fetch error:', err);
+                displayError(resultId, err.message, dbDisplayName); // <-- Pass display name to error
+            } finally {
+                submitButton.disabled = false;
+                input.focus();
+                setTimeout(() => {
+                    // Scroll the whole main area, not just the resultDiv
+                    scrollToBottom(resultDisplay);
+                }, 150);
+            }
+        });
+
+        // --- UI Updates ---
+        function addHistoryItem(question, resultId, dbDisplayName) {
+            if (noHistoryMessage) noHistoryMessage.style.display = 'none';
+            const item = document.createElement('button');
+            item.id = resultId + '-history';
+            item.classList.add('history-item', 'w-full', 'text-left', 'px-3', 'py-1.5', 'text-sm', 'text-slate-600', 'rounded-md', 'hover:bg-slate-100', 'truncate', 'transition-colors', 'duration-150', 'focus:outline-none', 'focus:ring-1', 'focus:ring-indigo-300');
+
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+            item.innerHTML = `
+                 <span class="block truncate font-medium">${escapeHtml(question)}</span>
+                 <span class="block text-xs text-slate-400 mt-0.5">${dbDisplayName} at ${timeString}</span>
+              `;
+
+            item.onclick = () => {
+                setActiveHistoryItem(item.id);
+                const targetResultDiv = document.getElementById(resultId);
+                if (targetResultDiv) {
+                    targetResultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                if (window.innerWidth < 768) closeSidebar();
+            };
+            if (historyList.children.length > 1) {
+                historyList.insertBefore(item, historyList.children[1]); // Insert at top
+            } else {
+                historyList.appendChild(item); // Append after "History" title
+            }
+        }
+
+        function setActiveHistoryItem(historyId) {
+            document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+            const currentItem = document.getElementById(historyId);
+            if (currentItem) currentItem.classList.add('active');
+        }
+
+        // --- MODIFIED to accept dbDisplayName ---
+        function showLoadingState(question, resultId, dbDisplayName) {
+            const resultDiv = document.createElement('div');
+            resultDiv.id = resultId;
+            resultDiv.classList.add('space-y-4', 'fade-in', 'mb-6');
+            resultDiv.innerHTML = `
+                 <div class="p-4 border border-slate-200/80 bg-white rounded-lg shadow-sm">
+                      <p class="text-sm font-semibold text-slate-700 mb-2 flex items-center"><i class="fas fa-user mr-2 text-indigo-500 text-xs"></i>You Asked</p>
+                      <p class="text-sm text-slate-600">${escapeHtml(question)}</p>
+                      <p class="text-xs text-slate-500 mt-2 pt-2 border-t border-slate-100"><i class="fas fa-database mr-1.5 opacity-60"></i>Database: ${escapeHtml(dbDisplayName)}</p>
+                 </div>
+                 <div class="result-panel-loading p-5 border border-slate-200/80 bg-white rounded-lg shadow-sm flex items-center justify-center text-slate-500 space-x-3">
+                      <div class="loader"></div>
+                      <p class="text-sm font-medium">Generating SQL & Analyzing...</p>
+                 </div>
+              `;
+            resultDisplay.appendChild(resultDiv);
+        }
+
+        function displayResults(resultId, data) {
+            const resultDiv = document.getElementById(resultId);
+            if (!resultDiv) {
+                console.error("Target resultId not found for display:", resultId);
+                return;
+            }
+            const resultPanel = resultDiv.querySelector('.result-panel-loading');
+            if (!resultPanel) { console.warn("Loading panel not found for ID:", resultId); return; }
+
+            const formattedAnswer = formatAnswer(data.final_answer || 'No answer generated.');
+            const hasChart = data.chart_path;
+            const hasAgentWork = (data.identified_tables && data.identified_tables.length > 0) || data.generated_sql || data.generated_plan;
+            const sqlCode = escapeHtml(data.generated_sql || 'Not generated.');
+
+            // --- Store the original AI-formatted answer ---
+            answerStore[resultId] = formattedAnswer;
+
+            // --- "Show All" Button ---
+            let actionButtonHtml = '';
+            let hasFullData = false;
+            let totalRows = 0;
+
+            try {
+                // data.full_data might be a string (from new request) or already an object (from history)
+                const jsonData = typeof data.full_data === 'string' ? JSON.parse(data.full_data) : data.full_data;
+                if (Array.isArray(jsonData) && jsonData.length > 0) {
+                    hasFullData = true;
+                    totalRows = jsonData.length;
+                    // Store the STRINGIFIED version for consistency
+                    fullDataStore[resultId] = typeof data.full_data === 'string' ? data.full_data : JSON.stringify(data.full_data);
+                }
+            } catch (e) { /* data.full_data was null or invalid JSON */ }
+
+            if (hasFullData) {
+                actionButtonHtml = `
+                       <button 
+                           id="toggle-btn-${resultId}"
+                           onclick="toggleDataView('${resultId}')" 
+                           data-view="summary"
+                           class="text-sm text-indigo-600 hover:text-indigo-800 font-medium mt-3 p-1 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                           <i class="fas fa-table-list mr-1"></i> Show all ${totalRows} results
+                       </button>
+                    `;
+            }
+
+            // --- REMOVED Suggestions HTML ---
+
+            const tabs = `
+                 <div class="mb-4 border-b border-slate-200">
+                      <nav class="-mb-px flex space-x-5" aria-label="Tabs">
+                           <button onclick="switchTab('${resultId}', 'answer')" class="tab-button active group inline-flex items-center py-3 px-1 border-b-2 font-medium text-sm border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-300 focus:z-10 rounded-t">
+                                <i class="fa-solid fa-lightbulb mr-2 text-indigo-400 group-hover:text-indigo-500 transition-colors"></i> Answer
+                           </button>
+                           ${hasChart ? `
+                           <button onclick="switchTab('${resultId}', 'chart')" class="tab-button group inline-flex items-center py-3 px-1 border-b-2 font-medium text-sm border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-300 focus:z-10 rounded-t">
+                                <i class="fa-solid fa-chart-simple mr-2 text-emerald-400 group-hover:text-emerald-500 transition-colors"></i> Chart
+                           </button>` : ''}
+                           ${hasAgentWork ? `
+                           <button onclick="switchTab('${resultId}', 'agent')" class="tab-button group inline-flex items-center py-3 px-1 border-b-2 font-medium text-sm border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-300 focus:z-10 rounded-t">
+                                <i class="fa-solid fa-gears mr-2 text-slate-400 group-hover:text-slate-500 transition-colors"></i> Agent's Work
+                           </button>` : ''}
+                      </nav>
+                 </div>`;
+
+            // --- MODIFIED answerPanel (removed suggestionsHtml) ---
+            const answerPanel = `
+                 <div id="${resultId}-answer-panel" class="tab-panel active">
+                      <div class="text-sm text-slate-700 leading-relaxed space-y-2 prose prose-sm max-w-none prose-ul:list-disc prose-li:ml-4">${formattedAnswer}</div>
+                      ${actionButtonHtml}
+                 </div>`;
+
+            const chartPanel = hasChart ? `
+                 <div id="${resultId}-chart-panel" class="tab-panel">
+                      <div class="p-3 bg-slate-50/60 rounded-lg border border-slate-200/80 overflow-hidden">
+                           <img src="${data.chart_path}?t=${Date.now()}" alt="Data visualization" class="rounded-md shadow-sm max-w-full h-auto"/>
+                      </div>
+                 </div>` : '';
+
+            const planHtml = data.generated_plan ? `
+             <div>
+                  <h4 class="font-semibold text-xs mb-1 text-slate-700">Logical Plan:</h4>
+                  <pre><code class="language-text">${escapeHtml(data.generated_plan)}</code></pre>
+             </div>` : '';
+
+            const agentPanel = hasAgentWork ? `
+             <div id="${resultId}-agent-panel" class="tab-panel text-xs text-slate-600">
+                   <div class="space-y-3">
+                       ${planHtml}
+                       <div>
+                           <h4 class="font-semibold text-xs mb-1 text-slate-700">Identified Tables:</h4>
+                           <pre><code>${escapeHtml(data.identified_tables ? data.identified_tables.join(', ') : 'None')}</code></pre>
+                       </div>
+                       <div class="relative">
+                           <h4 class="font-semibold text-xs mb-1 text-slate-700 flex justify-between items-center">
+                               Generated SQL Query
+                               <button onclick="copySqlToClipboard(this, '${resultId}-sql-code')" class="copy-sql-button" title="Copy SQL">
+                                   <i class="far fa-copy"></i> Copy
+                               </button>
+                           </h4>
+                           <pre><code id="${resultId}-sql-code" class="language-sql">${sqlCode}</code></pre>
+                       </div>
+                   </div>
+             </div>` : '';
+
+
+            resultPanel.innerHTML = tabs + answerPanel + chartPanel + agentPanel;
+            resultPanel.classList.remove('result-panel-loading', 'items-center', 'justify-center', 'text-slate-500', 'flex', 'flex-col', 'space-x-3');
+            resultPanel.classList.add('text-left', 'p-5', 'border', 'border-slate-200/80', 'bg-white', 'rounded-lg', 'shadow-sm');
+        }
+
+        // --- MODIFIED to accept dbDisplayName for context ---
+        function displayError(resultId, errorMessage, dbDisplayName) {
+            const resultDiv = document.getElementById(resultId);
+            if (!resultDiv) return;
+            const resultPanel = resultDiv.querySelector('.result-panel-loading');
+            if (!resultPanel) return;
+
+            let finalErrorMessage = escapeHtml(errorMessage);
+
+            // --- Add database context to the error ---
+            let dbContextHtml = '';
+            if (dbDisplayName) {
+                dbContextHtml = `<p class="text-xs text-slate-500 mt-2 pt-2 border-t border-red-200">Database: ${escapeHtml(dbDisplayName)}</p>`;
+            }
+
+            if (errorMessage.includes("warming up")) {
+                finalErrorMessage = `
+                       <p class='text-sm font-semibold mb-0.5 text-orange-700'>Models are warming up</p>
+                       <p class='text-sm'>This is a one-time process. Please try your question again in a few minutes.</p>
+                    `;
+                resultPanel.innerHTML = `
+                       <div class="flex items-start text-orange-600 p-4 bg-orange-50 rounded-lg border border-orange-200/80">
+                            <i class="fas fa-hourglass-half mr-3 text-lg mt-0.5 shrink-0"></i>
+                            <div>${finalErrorMessage}</div>
+                       </div>
+                    `;
+            } else {
+                resultPanel.innerHTML = `
+                       <div class="flex items-start text-red-600 p-4 bg-red-50 rounded-lg border border-red-200/80">
+                            <i class="fas fa-exclamation-triangle mr-3 text-lg mt-0.5 shrink-0"></i>
+                            <div>
+                                <p class='text-sm font-semibold mb-0.5 text-red-700'>Error</p>
+                                <p class='text-sm'>${finalErrorMessage}</p>
+                                ${dbContextHtml}
+                            </div>
+                       </div>
+                    `;
+            }
+
+            resultPanel.classList.remove('result-panel-loading', 'items-center', 'justify-center', 'text-slate-500', 'flex-col', 'space-x-3');
+            resultPanel.classList.add('text-left', 'p-0', 'bg-transparent', 'border-0', 'shadow-none');
+        }
+
+        // --- Utility Functions ---
+
+        // --- Toggle function for Show All / Show Summary ---
+        function toggleDataView(resultId) {
+            const answerPanel = document.getElementById(`${resultId}-answer-panel`);
+            const button = document.getElementById(`toggle-btn-${resultId}`);
+            if (!answerPanel || !button) return;
+
+            const currentView = button.getAttribute('data-view');
+
+            if (currentView === 'summary') {
+                // --- Switch to Table View ---
+                const dataString = fullDataStore[resultId];
+                if (!dataString) return;
+                const data = JSON.parse(dataString);
+                if (!data || data.length === 0) return;
+
+                // Create table
+                let tableHtml = '<div class="overflow-x-auto border border-slate-200 rounded-lg mt-4 max-h-96 overflow-y-auto"><table class="min-w-full divide-y divide-slate-200 text-sm">';
+
+                // 1. Create Headers
+                const headers = Object.keys(data[0]);
+                tableHtml += '<thead class="bg-slate-50 sticky top-0 z-10"><tr class="text-left">';
+                headers.forEach(header => {
+                    tableHtml += `<th class="px-4 py-2 font-medium text-slate-600">${escapeHtml(header)}</th>`;
+                });
+                tableHtml += '</tr></thead>';
+
+                // 2. Create Body
+                tableHtml += '<tbody class="divide-y divide-slate-200">';
+                data.forEach(row => {
+                    tableHtml += '<tr class="hover:bg-slate-50">';
+                    headers.forEach(header => {
+                        const cellData = row[header] === null || row[header] === undefined ? '' : row[header];
+                        tableHtml += `<td class="px-4 py-2 text-slate-700 whitespace-nowrap">${escapeHtml(cellData)}</td>`;
+                    });
+                    tableHtml += '</tr>';
+                });
+                tableHtml += '</tbody></table></div>';
+
+                // Replace panel content with just the table
+                answerPanel.innerHTML = tableHtml;
+
+                // Update button
+                button.setAttribute('data-view', 'table');
+                button.innerHTML = `<i class="fas fa-file-alt mr-1"></i> Show AI Summary`;
+                // Re-append button inside the panel
+                answerPanel.appendChild(button);
+
+            } else {
+                // --- Switch back to Summary View ---
+                const summaryHtml = answerStore[resultId];
+                answerPanel.innerHTML = `<div class="text-sm text-slate-700 leading-relaxed space-y-2 prose prose-sm max-w-none prose-ul:list-disc prose-li:ml-4">${summaryHtml}</div>`;
+
+                // Update button
+                button.setAttribute('data-view', 'summary');
+                const totalRows = JSON.parse(fullDataStore[resultId]).length;
+                button.innerHTML = `<i class="fas fa-table-list mr-1"></i> Show all ${totalRows} results`;
+                // Re-append button
+                answerPanel.appendChild(button);
+            }
+        }
+
+
+        function switchTab(resultId, tabName) {
+            const resultDiv = document.getElementById(resultId);
+            if (!resultDiv) return;
+            const resultPanel = resultDiv.querySelector('.p-5'); // Find the panel holding the tabs
+            if (!resultPanel) return;
+
+            resultPanel.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            resultPanel.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+
+            const button = resultPanel.querySelector(`button[onclick*="'${tabName}'"]`);
+            // THIS IS THE LINE THAT FAILED. It's safe now because resultId is prefixed.
+            const panel = resultPanel.querySelector(`#${resultId}-${tabName}-panel`);
+
+            if (button) button.classList.add('active');
+            if (panel) panel.classList.add('active');
+        }
+
+        function escapeHtml(unsafe) {
+            if (typeof unsafe !== 'string') {
+                // if it's not a string (e.g., number, boolean), just return it
+                return unsafe;
+            }
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function formatAnswer(text) {
+            let html = escapeHtml(text);
+            html = html.replace(/^[\s]*[\*\-][\s]+(.*)/gm, '<li class="ml-5 list-disc">$1</li>');
+            if (html.includes('<li')) {
+                html = html.replace(/(?:<li.*?>.*?<\/li>\s*)+/g, (match) => `<ul class="space-y-1 mb-2 pl-1">${match.trim()}</ul>`);
+                html = html.replace(/<\/ul>\s*<ul>/g, '');
+            }
+            const blocks = html.split(/(?:\r?\n){2,}/);
+            html = blocks.map(block => {
+                block = block.trim();
+                if (block === '') return '';
+                if (block.startsWith('<ul>')) return block;
+                return `<p>${block.replace(/\r?\n/g, '<br>')}</p>`;
+            }).join('\n');
+            html = html.replace(/<p><\/p>/g, '');
+            html = html.replace(/<p><br>/g, '<p>'); // Clean up edges
+            html = html.replace(/<br><\/p>/g, '</p>');
+            html = html.replace(/<\/ul><br>/g, '</ul>'); // Clean up list trailing breaks
+            html = html.replace(/<br><ul>/g, '<ul>');   // Clean up list leading breaks
+
+            return html;
+        }
+
+        function scrollToBottom(element) {
+            element.scrollTop = element.scrollHeight;
+        }
+
+        // Copy SQL Function
+        function copySqlToClipboard(button, codeElementId) {
+            const codeElement = document.getElementById(codeElementId);
+            if (!codeElement) return;
+            const sqlText = codeElement.textContent || codeElement.innerText; // Get text content
+
+            // Use the modern Clipboard API
+            navigator.clipboard.writeText(sqlText).then(() => {
+                button.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                button.classList.add('copied');
+                setTimeout(() => {
+                    button.innerHTML = '<i class="far fa-copy"></i> Copy';
+                    button.classList.remove('copied');
+                }, 1500); // Shorter timeout
+            }).catch(err => {
+                console.error('Failed to copy SQL using Clipboard API: ', err);
+                // Fallback using execCommand
+                try {
+                    const textArea = document.createElement("textarea");
+                    textArea.value = sqlText;
+                    textArea.style.position = "fixed"; textArea.style.top = "-9999px"; textArea.style.left = "-9999px";
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+
+                    button.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                    button.classList.add('copied');
+                    setTimeout(() => {
+                        button.innerHTML = '<i class="far fa-copy"></i> Copy';
+                        button.classList.remove('copied');
+                    }, 1500);
+                } catch (fallbackErr) {
+                    console.error('Fallback copy method failed: ', fallbackErr);
+                    button.innerHTML = '<i class="fas fa-times"></i> Failed';
+                    button.disabled = true;
+                    setTimeout(() => {
+                    }, 2000);
+                }
+            });
+        }
+
+
+    </script>
+</body>
+
+</html>

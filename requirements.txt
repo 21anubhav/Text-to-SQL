@@ -1,0 +1,47 @@
+# requirements for the text-sql project (chatwithdatabasedemo)
+# Tip: pin package versions (e.g. package==1.2.3) for reproducible installs in
+# production or CI. The file below lists the libraries used and short notes.
+
+# --- Web framework ---
+Flask
+
+# --- WSGI servers (choose one for production) ---
+# gunicorn is common for Linux deployments; waitress works well on Windows.
+gunicorn
+waitress
+
+# --- HTTP & utilities ---
+requests
+
+# --- LLM and tooling ---
+langchain
+langchain_community
+
+# --- Database drivers ---
+# Install only the drivers you need for your target DB:
+# MySQL
+mysql-connector-python
+# PostgreSQL
+psycopg2-binary
+# ODBC (if connecting via ODBC sources)
+pyodbc
+# Oracle (requires Oracle Instant Client / extra setup) - commented out by default
+# oracledb
+
+# Note: SQLite (module name `sqlite3`) is part of the Python standard library
+# and should NOT be installed via pip. Keep it here as a reference only.
+# sqlite3  (stdlib)
+
+# --- Data & analysis ---
+pandas
+matplotlib
+
+# --- Config, validation & typing ---
+python-dotenv
+pydantic
+
+# If you add more dev/test packages, consider creating a separate
+# requirements-dev.txt to avoid installing test-only dependencies in production.
+ollama
+
+Flask-Session

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Databases - AI Analyst</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favimg.png') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen p-4 sm:p-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="mb-6 flex justify-between items-center">
+            <h1 class="text-2xl font-semibold text-slate-800">Manage Databases</h1>
+            <a href="/" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+                <i class="fas fa-arrow-left mr-1"></i> Back to App
+            </a>
+        </div>
+
+        <!-- Section for adding a new DB -->
+        <div class="p-6 bg-white rounded-xl shadow-lg border border-slate-200">
+            <h2 class="text-lg font-medium text-slate-700 mb-4">Add New Connection</h2>
+            <form id="new-db-form" class="space-y-4">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="connection_name" class="block text-sm font-medium text-slate-700 mb-1">Connection Name</label>
+                        <input type="text" id="connection_name" placeholder="e.g., 'My Production DB'" required
+                               class="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-md focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200">
+                    </div>
+                    <div>
+                        <label for="dialect" class="block text-sm font-medium text-slate-700 mb-1">Dialect</label>
+                        <select id="dialect" required
+                                class="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-md focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200">
+                            <option value="mysql">MySQL</option>
+                            <option value="postgresql">PostgreSQL</option>
+                            <option value="sqlserver">SQL Server</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="host" class="block text-sm font-medium text-slate-700 mb-1">Host</label>
+                        <input type="text" id="host" placeholder="e.g., 'db.example.com'" required
+                               class="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-md focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200">
+                    </div>
+                    <div>
+                        <label for="port" class="block text-sm font-medium text-slate-700 mb-1">Port (Optional)</label>
+                        <input type="number" id="port" placeholder="e.g., 3306"
+                               class="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-md focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200">
+                    </div>
+                    <div>
+                        <label for="database_name" class="block text-sm font-medium text-slate-700 mb-1">Database Name</label>
+                        <input type="text" id="database_name" placeholder="e.g., 'sales'" required
+                               class="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-md focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200">
+                    </div>
+                </div>
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+                        <input type="text" id="username" placeholder="e.g., 'readonly_user'" required
+                               class="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-md focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200">
+                    </div>
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                        <input type="password" id="password" required
+                               class="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-md focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200">
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between">
+                    <div id="form-message" class="text-sm font-medium"></div>
+                    <div class="flex gap-3">
+                         <button type="button" id="test-btn"
+                                class="bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 text-sm font-medium rounded-md border border-slate-300 shadow-sm transition duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                            Test Connection
+                        </button>
+                        <button type="submit" id="save-btn"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-medium rounded-md shadow-sm transition duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                            Save & Fetch Schema
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Section for existing connections -->
+        <div class="mt-8">
+            <h2 class="text-lg font-medium text-slate-700 mb-4">Your Connections</h2>
+            <div id="connections-list" class="space-y-3">
+                <p class="text-slate-500">Loading your saved connections...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('new-db-form');
+        const testBtn = document.getElementById('test-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const formMessage = document.getElementById('form-message');
+        const connectionsList = document.getElementById('connections-list');
+
+        function getFormData() {
+            return {
+                connection_name: document.getElementById('connection_name').value,
+                dialect: document.getElementById('dialect').value,
+                host: document.getElementById('host').value,
+                port: document.getElementById('port').value || null,
+                database_name: document.getElementById('database_name').value,
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value,
+            };
+        }
+
+        function showMessage(message, isError = false, isLoading = false) {
+            formMessage.textContent = message;
+            if (isLoading) {
+                formMessage.className = 'text-sm font-medium text-slate-600';
+            } else {
+                formMessage.className = isError ? 'text-sm font-medium text-red-600' : 'text-sm font-medium text-green-600';
+                setTimeout(() => formMessage.textContent = '', 5000);
+            }
+        }
+
+        // Test Connection Button
+        testBtn.addEventListener('click', async () => {
+            const data = getFormData();
+            testBtn.disabled = true;
+            testBtn.textContent = 'Testing...';
+            showMessage('Testing connection...', false, true);
+            
+            try {
+                const response = await fetch('/api/test_connection', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showMessage(result.message, false);
+                } else {
+                    showMessage(`Error: ${result.error}`, true);
+                }
+            } catch (err) {
+                showMessage(`Network error: ${err.message}`, true);
+            }
+            
+            testBtn.disabled = false;
+            testBtn.textContent = 'Test Connection';
+        });
+
+        // Save Connection Form Submit
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = getFormData();
+            
+            if (!data.connection_name || !data.dialect || !data.host || !data.database_name || !data.username || !data.password) {
+                showMessage('All fields are required.', true);
+                return;
+            }
+
+            saveBtn.disabled = true;
+            testBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+            showMessage('Testing connection and fetching schema... This may take a minute.', false, true);
+            
+            try {
+                const response = await fetch('/api/save_connection', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showMessage(result.message, false);
+                    form.reset();
+                    loadConnections(); // Refresh the list
+                } else {
+                    showMessage(`Error: ${result.error}`, true);
+                }
+            } catch (err) {
+                showMessage(`Network error: ${err.message}`, true);
+            }
+            
+            saveBtn.disabled = false;
+            testBtn.disabled = false;
+            saveBtn.textContent = 'Save & Fetch Schema';
+        });
+
+        // Load existing connections
+        async function loadConnections() {
+            try {
+                const response = await fetch('/get_databases');
+                const data = await response.json();
+                
+                connectionsList.innerHTML = ''; // Clear
+                
+                if (data.databases && data.databases.length > 0) {
+                    data.databases.forEach(db => {
+                        const div = document.createElement('div');
+                        div.className = 'p-4 bg-white rounded-lg shadow-sm border border-slate-200 flex justify-between items-center';
+                        div.innerHTML = `
+                            <div>
+                                <span class="font-medium text-slate-700">${escapeHtml(db.name)}</span>
+                                <span class="text-xs ${db.type === 'static' ? 'bg-slate-100 text-slate-600' : 'bg-indigo-100 text-indigo-700'} rounded-full px-2 py-0.5 ml-2 capitalize">${escapeHtml(db.type)}</span>
+                            </div>
+                            <span class="text-sm text-slate-500 capitalize">${escapeHtml(db.dialect || '...')}</span>
+                        `;
+                        // Add a delete button for dynamic dbs
+                        if (db.type === 'dynamic') {
+                            const deleteBtn = document.createElement('button');
+                            deleteBtn.innerHTML = `<i class="fas fa-trash-alt text-red-400 hover:text-red-600"></i>`;
+                            deleteBtn.className = 'ml-4 p-1';
+                            deleteBtn.onclick = () => deleteConnection(db.name);
+                            div.appendChild(deleteBtn);
+                        }
+                        connectionsList.appendChild(div);
+                    });
+                } else {
+                    connectionsList.innerHTML = '<p class="text-slate-500">No static or dynamic connections found.</p>';
+                }
+            } catch (err) {
+                connectionsList.innerHTML = '<p class="text-red-500">Error loading connections.</p>';
+            }
+        }
+        
+        // Delete a connection
+        async function deleteConnection(connectionName) {
+            if (!confirm(`Are you sure you want to delete "${connectionName}"?`)) return;
+            
+            try {
+                const response = await fetch('/api/delete_connection', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ connection_name: connectionName })
+                });
+                
+                if (response.ok) {
+                    loadConnections(); // Refresh list
+                } else {
+                    const result = await response.json();
+                    alert(`Error: ${result.error}`);
+                }
+            } catch (err) {
+                alert(`Network error: ${err.message}`);
+            }
+        }
+
+        function escapeHtml(unsafe) {
+             return unsafe.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // Initial load
+        document.addEventListener('DOMContentLoaded', loadConnections);
+    </script>
+</body>
+</html>
